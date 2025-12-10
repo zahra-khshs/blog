@@ -1,7 +1,16 @@
 <?php
 
+use App\Http\Controllers\API\AdminCommentController;
+use App\Http\Controllers\API\AdminController;
+use App\Http\Controllers\API\AdminPostController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\BookmarkController;
+use App\Http\Controllers\API\CategoryController;
+use App\Http\Controllers\API\CommentController;
+use App\Http\Controllers\API\PostController;
+use App\Http\Controllers\API\SearchController;
+use App\Http\Controllers\API\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -9,10 +18,8 @@ use App\Http\Controllers\API\AuthController;
 |--------------------------------------------------------------------------
 */
 
-// Routes عمومی (بدون احراز هویت)
-Route::prefix('v1')->group(function () {
-    // احراز هویت
-    Route::prefix('auth')->group(function () {
+ Route::prefix('v1')->group(function () {
+     Route::prefix('auth')->group(function () {
         Route::post('/register', [AuthController::class, 'register']);
         Route::post('/login', [AuthController::class, 'login']);
         Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
@@ -23,56 +30,42 @@ Route::prefix('v1')->group(function () {
         Route::get('/tokens', [AuthController::class, 'getTokens'])->middleware('auth:sanctum');
     });
 
-    // Routes احراز هویت شده
-    Route::middleware('auth:sanctum')->group(function () {
-        // فقط برای کاربران عادی
-        Route::middleware('can:user')->group(function () {
-            // کامنت‌ها
-            Route::apiResource('comments', CommentController::class)->only(['store', 'update', 'destroy']);
+     Route::middleware('auth:sanctum')->group(function () {
+         Route::middleware('can:user')->group(function () {
+             Route::apiResource('comments', CommentController::class)->only(['store', 'update', 'destroy']);
 
-            // پست‌های ذخیره شده (Bookmark)
-            Route::apiResource('bookmarks', BookmarkController::class);
+             Route::apiResource('bookmarks', BookmarkController::class);
 
-            // لایک پست‌ها
-            Route::post('posts/{post}/like', [PostController::class, 'like']);
+             Route::post('posts/{post}/like', [PostController::class, 'like']);
             Route::delete('posts/{post}/like', [PostController::class, 'unlike']);
         });
 
-        // فقط برای ادمین‌ها
-        Route::middleware('admin')->prefix('admin')->group(function () {
-            // مدیریت کاربران
-            Route::apiResource('users', UserController::class);
+         Route::middleware('admin')->prefix('admin')->group(function () {
+             Route::apiResource('users', UserController::class);
 
-            // مدیریت پست‌ها (CRUD کامل)
-            Route::apiResource('posts', AdminPostController::class);
+             Route::apiResource('posts', AdminPostController::class);
 
-            // مدیریت دسته‌بندی‌ها
-            Route::apiResource('categories', CategoryController::class);
+             Route::apiResource('categories', CategoryController::class);
 
-            // مدیریت کامنت‌ها
-            Route::apiResource('comments', AdminCommentController::class);
+             Route::apiResource('comments', AdminCommentController::class);
 
-            // آمار و گزارش‌ها
-            Route::get('statistics', [AdminController::class, 'statistics']);
+             Route::get('statistics', [AdminController::class, 'statistics']);
             Route::get('analytics', [AdminController::class, 'analytics']);
         });
     });
 
-    // Routes عمومی (بدون احراز هویت)
-    Route::prefix('public')->group(function () {
-        // پست‌ها
+     Route::prefix('public')->group(function () {
+
         Route::get('posts', [PostController::class, 'index']);
         Route::get('posts/{post:slug}', [PostController::class, 'show']);
         Route::get('posts/{post}/related', [PostController::class, 'related']);
 
-        // دسته‌بندی‌ها
-        Route::get('categories', [CategoryController::class, 'index']);
+         Route::get('categories', [CategoryController::class, 'index']);
         Route::get('categories/{category:slug}', [CategoryController::class, 'show']);
 
-        // جستجو
+
         Route::get('search', [SearchController::class, 'search']);
 
-        // کامنت‌ها (فقط خواندن)
-        Route::get('posts/{post}/comments', [CommentController::class, 'index']);
+         Route::get('posts/{post}/comments', [CommentController::class, 'index']);
     });
 });
